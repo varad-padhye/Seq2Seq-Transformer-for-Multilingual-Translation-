@@ -1,0 +1,304 @@
+<title>Sequence-to-Sequence Transformer for Multilingual Translation</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Devanagari:wght@400;500&display=swap">
+<style>
+/* Layout: a single reading column with a sticky contents rail on wide screens; each part is a "what / common way / why this way" triple */
+:root {
+  --bg: #f5f6f8; --paper: #ffffff; --ink: #14171c; --ink-2: #4b5260; --muted: #7c8392;
+  --line: #e1e4ea; --accent: #2a62c9; --accent-soft: #e6eefb; --code-bg: #f0f2f6;
+  --good: #1f7a4d;
+  --display: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif;
+  --body: Inter, 'Segoe UI', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1115; --paper: #171a20; --ink: #eceef2; --ink-2: #b7bdc9; --muted: #868d9b;
+  --line: #2a2f38; --accent: #6f9ff0; --accent-soft: #1d2a42; --code-bg: #1e222a; --good: #4fc28a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0f1115; --paper: #171a20; --ink: #eceef2; --ink-2: #b7bdc9; --muted: #868d9b;
+  --line: #2a2f38; --accent: #6f9ff0; --accent-soft: #1d2a42; --code-bg: #1e222a; --good: #4fc28a; color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.65 var(--body); }
+.wrap { max-width: 1120px; margin: 0 auto; padding-block: 40px 80px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+@media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); } nav.toc { display: none; } }
+nav.toc { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 24px); align-self: start; font-size: 14px; }
+nav.toc a { display: block; color: var(--ink-2); text-decoration: none; padding: 3px 0 3px 10px; border-left: 2px solid var(--line); }
+nav.toc a:hover { color: var(--accent); border-color: var(--accent); }
+nav.toc .lbl { font: 600 11px var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+main { min-width: 0; }
+h1 { font: 700 40px/1.1 var(--display); letter-spacing: -0.025em; margin: 0 0 12px; text-wrap: balance; }
+h2 { font: 600 26px/1.2 var(--display); letter-spacing: -0.015em; margin: 56px 0 8px; text-wrap: balance; scroll-margin-top: 24px; }
+h3 { font: 600 18px/1.3 var(--display); margin: 28px 0 6px; }
+p { margin: 0 0 12px; max-width: 68ch; }
+.lede { font-size: 18px; color: var(--ink-2); }
+code, .mono { font-family: var(--mono); font-size: .88em; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; }
+pre { font: 13px/1.55 var(--mono); background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 14px; overflow-x: auto; }
+.dev { font-family: 'Noto Sans Devanagari', var(--body); }
+.tri { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 12px 0 8px; }
+@media (max-width: 720px) { .tri { grid-template-columns: minmax(0, 1fr); } }
+.tri > div { background: var(--paper); padding: 14px 16px; font-size: 14.5px; }
+.tri .k { font: 600 11px var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 4px; }
+.tri > div:last-child .k { color: var(--accent); }
+.tw { overflow-x: auto; margin: 10px 0 16px; }
+table { border-collapse: collapse; font-size: 14px; width: 100%; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 12px var(--body); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); background: var(--code-bg); }
+td.num { font-variant-numeric: tabular-nums; text-align: right; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0; }
+.stat { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+.stat .v { font: 700 28px var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.stat .k { font-size: 12px; color: var(--muted); }
+.note { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 8px 8px 0; font-size: 14.5px; max-width: 72ch; margin: 12px 0; }
+.flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13.5px; margin: 14px 0; }
+.flow span { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; }
+.flow b { color: var(--muted); font-weight: 400; }
+a { color: var(--accent); }
+</style>
+
+<div class="wrap">
+<nav class="toc" aria-label="Contents">
+  <div class="lbl">Contents</div>
+  <a href="#overview">Overview</a>
+  <a href="#results">Results</a>
+  <a href="#improve">Improving accuracy</a>
+  <a href="#data">Data</a>
+  <a href="#tokenizer">Tokenizer & vocabulary</a>
+  <a href="#multilingual">Multilingual tagging</a>
+  <a href="#architecture">Architecture</a>
+  <a href="#masking">Masking & padding</a>
+  <a href="#training">Training</a>
+  <a href="#eval">Evaluation</a>
+  <a href="#serving">Serving & frontend</a>
+  <a href="#tests">Tests</a>
+  <a href="#files">Files</a>
+  <a href="#run">How to run</a>
+</nav>
+
+<main>
+<h1>Sequence-to-Sequence Transformer for Multilingual Translation</h1>
+<p class="lede">An encoder–decoder Transformer written from scratch in PyTorch. One shared model translates English into Hindi <span class="dev">(हिन्दी)</span> and Marathi <span class="dev">(मराठी)</span>. It trains on Hugging Face OPUS-100 data and is served through a FastAPI demo page that shows its attention.</p>
+
+<h2 id="overview">Overview</h2>
+<p>The project began as a character-level English→Kannada model trained from two local text files. This upgrade turns it into the project on the resume:</p>
+<div class="tw"><table>
+<tr><th>Resume claim</th><th>Where it lives in the code</th></tr>
+<tr><td>Custom Transformer translation model</td><td><code>transformer.py</code>: attention, LayerNorm, positional encoding, encoder and decoder layers, all hand-written (no <code>nn.Transformer</code>)</td></tr>
+<tr><td>Sequence-to-sequence mapping + positional encoding</td><td><code>Transformer</code>, <code>PositionalEncoding</code>, <code>greedy_decode</code></td></tr>
+<tr><td>Attention masking + sequence padding for variable length</td><td>Padding mask and look-ahead mask in <code>Transformer.encode/decode</code>; dynamic padding in <code>train.py</code> → <code>pad()</code>, <code>batches()</code></td></tr>
+<tr><td>Multilingual Hugging Face datasets, custom tokenization and vocab</td><td><code>train.py</code>: OPUS-100 <code>en-hi</code> and <code>en-mr</code>, a BPE vocabulary trained on this corpus, language tags <code>&lt;2hi&gt;</code> / <code>&lt;2mr&gt;</code></td></tr>
+<tr><td>Translation accuracy</td><td><code>checkpoints/metrics.json</code>: held-out token accuracy, BLEU and perplexity per language</td></tr>
+</table></div>
+<div class="flow"><span>English text</span><b>→</b><span>BPE tokens + &lt;2hi&gt;/&lt;2mr&gt; tag</span><b>→</b><span>Encoder ×6</span><b>→</b><span>Decoder ×6 (masked self-attn + cross-attn)</span><b>→</b><span>Linear → softmax over vocab</span><b>→</b><span>Greedy decode → Devanagari text</span></div>
+
+<h2 id="results">Results</h2>
+<p>Release model: <strong>19 epochs over two runs</strong> (about 4.5 hours on the laptop GPU). Run 1: epochs 1–9 on raw OPUS-100 with dropout 0.1. Run 2: epochs 10–19 warm-started from run 1, on cleaned data with dropout 0.3 (see <a href="#improve">Improving accuracy</a>). The figures below are measured on the held-out test split, with BLEU decoded by beam search (width 4).</p>
+<div class="stats">
+<div class="stat"><div class="v">41.2%</div><div class="k">Overall test token accuracy</div></div>
+<div class="stat"><div class="v">36.9%</div><div class="k">Hindi token acc. · BLEU 7.8 · PPL 55</div></div>
+<div class="stat"><div class="v">46.4%</div><div class="k">Marathi token acc. · BLEU 8.8 · PPL 25</div></div>
+<div class="stat"><div class="v">68.7M</div><div class="k">Parameters</div></div>
+</div>
+<div class="tw"><table>
+<tr><th>Checkpoint</th><th class="num">Overall acc.</th><th class="num">Hindi BLEU</th><th class="num">Marathi BLEU</th><th>Decoding</th></tr>
+<tr><td>Epoch 2 (first demo)</td><td class="num">25.7%</td><td class="num">0.7</td><td class="num">0.7</td><td>Greedy</td></tr>
+<tr><td>Epoch 9, run 1</td><td class="num">40.2%</td><td class="num">5.5</td><td class="num">6.9</td><td>Greedy</td></tr>
+<tr><td>Epoch 19, run 2</td><td class="num">41.2%</td><td class="num">7.1</td><td class="num">7.4</td><td>Greedy</td></tr>
+<tr><td>Epoch 19, run 2</td><td class="num">41.2%</td><td class="num">7.8</td><td class="num">8.8</td><td>Beam 4</td></tr>
+</table></div>
+<p>The model translates simple everyday sentences correctly: <span class="dev">"What is your name?" → आपका नाम क्या है? / तुझं नाव काय आहे?</span>, <span class="dev">"This is my house." → हे माझं घर आहे.</span>, <span class="dev">"Thank you very much." → बहुत धन्यवाद।</span> The word repeats of run 1 are gone. Rarer nouns still go wrong ("railway station" → सड़क, "student" → अध्यक्ष in Hindi), and "Good morning" comes out as "good night".</p>
+<p><strong>What counts as decent.</strong> Token accuracy is not a standard translation metric, so there is no common benchmark for it. BLEU is the usual yardstick. Roughly, below 10 means the gist sometimes comes through, 10–20 is understandable with errors, 20–30 is good, and 30+ is the range of large production systems trained on millions of clean pairs. On this test set, the references are themselves noisy subtitle and software strings, which caps any model's score. The realistic next steps upward are cleaner and larger training data, such as IIT Bombay English–Hindi (1.6M pairs), and more GPU time.</p>
+
+<h2 id="improve">Improving accuracy (run 2)</h2>
+<p>Run 1 had plateaued: validation accuracy grew by about 1 point per epoch, and training accuracy (60%) ran far ahead of validation (40%). That pattern points to two causes. The model was memorising noise in the data, and it was overfitting a small dataset. Run 2 changes four things, all within the same 6 GB GPU budget.</p>
+<h3>1. Data cleaning (<code>--clean</code>, <code>is_clean</code> / <code>clean</code> in <code>train.py</code>)</h3>
+<p>Applied to the training split only. Validation and test stay untouched, so scores remain comparable with run 1.</p>
+<div class="tw"><table>
+<tr><th>Rule</th><th>Catches</th><th class="num">Hindi pairs dropped</th></tr>
+<tr><td>Exact duplicate (same English, case-insensitive, and same Hindi)</td><td>Menu strings and stock phrases repeated thousands of times ("Edit", "Love you.")</td><td class="num">161,511</td></tr>
+<tr><td>Target under 70% Devanagari letters</td><td>"Translations" that are really English or code</td><td class="num">19,495</td></tr>
+<tr><td>Junk characters: <code>%s %d ♪ { } &lt; &gt; \ http _</code></td><td>Software format strings, keyboard accelerators, song lyrics</td><td class="num">7,521</td></tr>
+<tr><td>Length mismatch (longer side &gt; 3× shorter + 10 chars)</td><td>Misaligned pairs where one side is a different sentence</td><td class="num">2,095</td></tr>
+<tr><td>No letters in the English side</td><td>Numbers and symbols only</td><td class="num">68</td></tr>
+</table></div>
+<p>Result: 343,629 of 534,319 Hindi pairs kept (all of them now used, instead of a 250k sample), and 22,184 of 27,007 Marathi pairs. An <code>assert</code> next to the rules checks one good pair and three bad ones every time the script runs.</p>
+<div class="tri">
+<div><span class="k">What we did</span>Cheap rule-based filters: script check, length ratio, junk patterns, deduplication.</div>
+<div><span class="k">Common way</span>Production pipelines add language-ID models (fastText), alignment scoring (LASER/LaBSE embeddings) and dual-model cross-entropy filtering.</div>
+<div><span class="k">Why this way</span>The rules remove most of the visible noise in seconds, with no extra models to download or run on the laptop. Embedding-based filtering would catch subtler misalignments and is the next step if the data stays OPUS.</div>
+</div>
+<h3>2. Regularisation (<code>--dropout 0.3</code>, <code>--mr-upsample 2</code>)</h3>
+<p>Dropout went from 0.1 to 0.3 in every attention, feed-forward and embedding layer, and Marathi is repeated 2× per epoch instead of 4×. Effect: the gap between training and validation accuracy shrank from 20 points to 12 (53% vs 41%), and validation loss fell from 3.80 to 3.65.</p>
+<h3>3. Warm start (<code>--init-from</code>)</h3>
+<p>Run 2 loads run 1's weights, Adam state and learning-rate position, then trains a fresh 10 epochs. The tokenizer is reused, because a new vocabulary would invalidate the embeddings. <code>best.pt</code> is only replaced when validation loss beats run 1's best, so a worse run can never overwrite the release model. The script also asks Windows not to sleep while it runs (<code>SetThreadExecutionState</code>), after run 1 died when the laptop slept.</p>
+<div class="tri">
+<div><span class="k">What we did</span>Continued training from the existing checkpoint on the new data mix.</div>
+<div><span class="k">Common way</span>Retrain from scratch whenever the data or hyper-parameters change, so each run is clean.</div>
+<div><span class="k">Why this way</span>It saves the 2 hours run 1 already spent, on a laptop where each epoch costs about 15 minutes. The trade-off is that run 2's result depends on run 1, which the chart shows as one 19-epoch curve.</div>
+</div>
+<h3>4. Beam search (<code>Transformer.beam_decode</code>, <code>--beam 4</code>)</h3>
+<p>Greedy decoding commits to the single most likely token at each step, so one early mistake can't be undone. Beam search keeps the 4 most likely partial translations at every step. It then picks the finished one with the best length-normalised log-probability (score ÷ length<sup>0.6</sup>), so short outputs aren't favoured unfairly. It raised BLEU from 7.1 to 7.8 (Hindi) and from 7.4 to 8.8 (Marathi) with no retraining. Token accuracy doesn't change, because it is measured with teacher forcing and doesn't decode. A self-check in <code>test_transformer.py</code> confirms that beam width 1 reproduces greedy output exactly. The demo server and the hosted showcase both use beam 4.</p>
+<p>Not done: checkpoint averaging. It needs separate weights saved at several epochs, and training keeps only <code>last.pt</code> and <code>best.pt</code>.</p>
+
+<h2 id="data">Data: OPUS-100 from Hugging Face</h2>
+<p>The data comes from <code>Helsinki-NLP/opus-100</code>, loaded with <code>datasets.load_dataset</code>. Each row is a <code>{"en": ..., "hi": ...}</code> sentence pair. One row is one aligned translation pair, which is one training example.</p>
+<div class="tw"><table>
+<tr><th>Config</th><th class="num">Train</th><th class="num">Validation</th><th class="num">Test</th><th>How we use it</th></tr>
+<tr><td><code>en-hi</code></td><td class="num">534,319</td><td class="num">2,000</td><td class="num">2,000</td><td>A seeded random 250k-pair subset for training</td></tr>
+<tr><td><code>en-mr</code></td><td class="num">27,007</td><td class="num">2,000</td><td class="num">2,000</td><td>All of it, repeated 4× per epoch</td></tr>
+</table></div>
+<p>Cleaning: strip whitespace, drop empty sides, and drop pairs where either side exceeds 64 BPE tokens. The test splits are never used for training or for picking the checkpoint. Checkpoint selection uses validation loss.</p>
+<div class="tri">
+<div><span class="k">What we did</span>Pulled two language pairs from one Hugging Face corpus. We subsampled Hindi and upsampled Marathi.</div>
+<div><span class="k">Common way</span>Load one pair, or every pair at its natural size. Big systems use temperature sampling over languages.</div>
+<div><span class="k">Why this way</span>Marathi has 20× less data. Upsampling it is the simplest form of temperature sampling, so the decoder doesn't learn only Hindi. The 250k Hindi cap keeps an epoch near 6–7 min on a 6 GB laptop GPU.</div>
+</div>
+
+<h2 id="tokenizer">Tokenizer & vocabulary</h2>
+<p>We train one Byte-Pair-Encoding vocabulary of 16,000 tokens on our own training text (English + Hindi + Marathi) with the Hugging Face <code>tokenizers</code> library. The pipeline:</p>
+<div class="tw"><table>
+<tr><th>Stage</th><th>Setting</th><th>Why</th></tr>
+<tr><td>Normalizer</td><td>NFKC</td><td>Devanagari has several byte sequences for the same visible character (nukta forms, composed vs decomposed). NFKC makes them one.</td></tr>
+<tr><td>Pre-tokenizer</td><td>Metaspace (<code>▁</code> marks a word start)</td><td>Splits on spaces but keeps word boundaries inside the tokens, so decoding restores spacing exactly.</td></tr>
+<tr><td>Model</td><td>BPE, vocab 16k, min frequency 2</td><td>Starts from characters and merges the most frequent adjacent pairs. Common words become one token and rare words split into pieces, so nothing is out-of-vocabulary.</td></tr>
+<tr><td>Special tokens</td><td><code>[PAD]=0 [UNK]=1 [BOS]=2 [EOS]=3 &lt;2hi&gt; &lt;2mr&gt;</code></td><td>Fixed ids, checked by an <code>assert</code> after training, because the model and the server hard-code them.</td></tr>
+</table></div>
+<div class="tri">
+<div><span class="k">What we did</span>Trained a shared subword vocabulary on this corpus. One tokenizer and one id space cover all three languages.</div>
+<div><span class="k">Common way</span>Reuse a pretrained tokenizer (mBART, mT5, IndicTrans) or keep separate source and target vocabularies.</div>
+<div><span class="k">Why this way</span>A vocabulary built from our own data is what "custom vocabulary generation" means. Sharing it lets Hindi and Marathi share Devanagari subwords. The old char-level version made sequences about 4× longer, so attention cost about 16× more and learned words slowly.</div>
+</div>
+
+<h2 id="multilingual">Multilingual tagging</h2>
+<p>The source sequence starts with a target-language token: <code>&lt;2hi&gt; ▁How ▁are ▁you ?</code> or <code>&lt;2mr&gt; ▁How ▁are ▁you ?</code>. The decoder reads this tag through cross-attention and produces the matching language.</p>
+<div class="tri">
+<div><span class="k">What we did</span>One model with a language tag on the input. This is the Google multilingual NMT recipe (Johnson et al., 2017).</div>
+<div><span class="k">Common way</span>Train a separate model per pair, or give each language its own decoder.</div>
+<div><span class="k">Why this way</span>Half the parameters of two models. Marathi, the low-resource language, benefits from what the decoder learns on Hindi, which uses the same script and has close grammar.</div>
+</div>
+
+<h2 id="architecture">Architecture, part by part</h2>
+<p>Default size: d_model 512, 8 heads, FFN 2048, 6 encoder + 6 decoder layers, dropout 0.1, about 69M parameters. This is the "base" Transformer from <em>Attention Is All You Need</em>.</p>
+
+<h3>SentenceEmbedding</h3>
+<p>Token ids → <code>nn.Embedding</code> vectors scaled by √d_model, plus positional encoding, then dropout. The scaling keeps the embeddings from being drowned out by the ±1 positional signal.</p>
+
+<h3>PositionalEncoding</h3>
+<p>Attention has no sense of order by itself. Each position gets a fixed vector of sines and cosines at geometrically spaced frequencies: <code>PE[pos, 2i] = sin(pos / 10000^(2i/d))</code>, <code>PE[pos, 2i+1] = cos(...)</code>. It is computed once and stored as a buffer that moves with the model to the GPU.</p>
+<div class="tri">
+<div><span class="k">What we did</span>Fixed sinusoidal encoding, precomputed once.</div>
+<div><span class="k">Common way</span>Learned position embeddings (BERT, GPT-2) or rotary/relative encodings (modern LLMs).</div>
+<div><span class="k">Why this way</span>No parameters, so nothing extra to train. It matches the original paper, and the earlier notebooks in this folder already derive it. The old version rebuilt the matrix on every forward pass; the buffer removes that.</div>
+</div>
+
+<h3>scaled_dot_product + MultiHeadAttention</h3>
+<p><code>softmax(QKᵀ/√d_k + mask) · V</code>. One linear layer produces Q, K and V together, which are split into 8 heads of 64 dimensions. Each head can attend to a different relationship, such as agreement, word order or which word is being translated. The last attention map is stored on the module so the demo can draw it.</p>
+<div class="tri">
+<div><span class="k">What we did</span>Hand-written matmul attention with boolean masks applied through <code>masked_fill(-inf)</code>.</div>
+<div><span class="k">Common way</span><code>nn.MultiheadAttention</code> or <code>F.scaled_dot_product_attention</code>, a fused FlashAttention kernel.</div>
+<div><span class="k">Why this way</span>It's the point of the project, and the fused kernels don't return the attention weights the heatmap needs. Cost: somewhat slower and more memory per step.</div>
+</div>
+
+<h3>MultiHeadCrossAttention</h3>
+<p>Queries come from the decoder and keys/values from the encoder output. This is how each generated Hindi token "looks at" the English. <strong>Fixed in this upgrade:</strong> the old version reshaped both sides with the same length, which only worked because everything was padded to one fixed length. It now handles different source and target lengths.</p>
+
+<h3>LayerNormalization</h3>
+<p>Hand-written: normalise each token vector to mean 0 and variance 1, then scale by γ and shift by β (both learned). It keeps activations stable through 12 stacked layers.</p>
+
+<h3>PositionwiseFeedForward</h3>
+<p>Linear(512→2048) → ReLU → dropout → Linear(2048→512), applied to every position independently. This is where most of the per-token computation happens.</p>
+
+<h3>EncoderLayer / DecoderLayer</h3>
+<p>Encoder layer = self-attention → add & norm → FFN → add & norm. Decoder layer = masked self-attention → add & norm → cross-attention → add & norm → FFN → add & norm. This is the post-norm layout from the original paper. Residual connections let gradients flow straight through the stack.</p>
+
+<h3>Transformer</h3>
+<p>Wires everything together. <code>forward(src, tgt)</code> is used for training (teacher forcing). <code>encode</code> / <code>decode</code> are split out so <code>greedy_decode</code> encodes the source once, then extends the target one token at a time until every sentence in the batch has produced <code>[EOS]</code>.</p>
+
+<h2 id="masking">Masking & padding</h2>
+<p>Sentences have different lengths, but a GPU batch must be a rectangle. Short sentences are padded with <code>[PAD]</code> (id 0), and masks keep that padding from affecting anything.</p>
+<div class="tw"><table>
+<tr><th>Mask</th><th>Shape</th><th>Blocks</th><th>Used in</th></tr>
+<tr><td>Source padding mask</td><td><code>(B,1,1,Ls)</code></td><td>Attention to <code>[PAD]</code> source tokens</td><td>Encoder self-attention, decoder cross-attention</td></tr>
+<tr><td>Look-ahead (causal) mask</td><td><code>(1,1,Lt,Lt)</code> upper triangle</td><td>Position i seeing positions after i. Without it, training would let the model copy the answer</td><td>Decoder self-attention</td></tr>
+<tr><td>Target padding mask</td><td><code>(B,1,1,Lt)</code>, OR-ed with causal</td><td>Attention to <code>[PAD]</code> target tokens</td><td>Decoder self-attention</td></tr>
+</table></div>
+<p>The loss uses <code>ignore_index=PAD</code>, so padded positions also contribute nothing to the gradient or to the accuracy count.</p>
+<div class="tri">
+<div><span class="k">What we did</span>Dynamic padding: pad each batch only to its own longest sentence. Batches are built to a token budget (~6k tokens) from length-sorted pools of 100k pairs.</div>
+<div><span class="k">Common way</span>Pad everything to one fixed max length. The old version padded every sentence to the max.</div>
+<div><span class="k">Why this way</span>Most sentences are far shorter than 64 tokens. Fixed padding wastes most of the compute on <code>[PAD]</code>. Sorting inside large shuffled pools keeps batches tight and still random.</div>
+</div>
+
+<h2 id="training">Training</h2>
+<div class="tw"><table>
+<tr><th>Choice</th><th>Setting</th><th>Why</th></tr>
+<tr><td>Objective</td><td>Cross-entropy, teacher forcing: input <code>tgt[:-1]</code>, predict <code>tgt[1:]</code></td><td>Trains every target position in parallel in one pass.</td></tr>
+<tr><td>Label smoothing</td><td>0.1</td><td>Spreads 10% of the target probability over other tokens. The model is less overconfident and BLEU is usually higher.</td></tr>
+<tr><td>Optimiser</td><td>Adam β=(0.9, 0.98), ε=1e-9</td><td>The paper's settings for Transformers.</td></tr>
+<tr><td>LR schedule</td><td>Noam: linear warm-up for 4,000 steps, then 1/√step</td><td>Post-norm Transformers diverge with a large LR at the start. Warm-up avoids that.</td></tr>
+<tr><td>Initialisation</td><td>Xavier-uniform on all matrices</td><td>Keeps activation variance steady through deep stacks.</td></tr>
+<tr><td>Mixed precision</td><td>bfloat16 autocast</td><td>About 2× faster with half the activation memory on the RTX 3050. bf16 has fp32's range, so no loss scaler is needed.</td></tr>
+<tr><td>Gradient clipping</td><td>norm 1.0</td><td>Guards against the occasional spike from a strange batch.</td></tr>
+<tr><td>Checkpoints</td><td><code>last.pt</code> every epoch, <code>best.pt</code> on lowest validation loss</td><td><code>--resume</code> continues after a crash or reboot. The demo serves the best one.</td></tr>
+</table></div>
+
+<h2 id="eval">Evaluation</h2>
+<div class="tw"><table>
+<tr><th>Metric</th><th>What it measures</th><th>Read it as</th></tr>
+<tr><td>Token accuracy</td><td>With the correct prefix given, how often the top-1 predicted next token equals the reference token (padding excluded)</td><td>How well the model has learned the mapping. This is the headline number.</td></tr>
+<tr><td>BLEU</td><td>N-gram overlap (1–4) between the beam-search output (width 4) and the single reference translation</td><td>The standard MT score. It penalises valid paraphrases, and this test set's references are noisy, so scores here run lower than on clean benchmarks.</td></tr>
+<tr><td>Perplexity</td><td>exp(test cross-entropy)</td><td>The effective number of choices the model hesitates between per token. Lower is better.</td></tr>
+</table></div>
+<div class="note">The resume number should be the token accuracy that <code>checkpoints/metrics.json</code> reports, phrased as "token-level accuracy", with BLEU next to it if asked. These are real held-out numbers you can defend in an interview.</div>
+
+<h2 id="serving">Serving & frontend</h2>
+<p><code>app.py</code> (FastAPI) loads <code>best.pt</code> and the tokenizer once at startup, and serves:</p>
+<div class="tw"><table>
+<tr><th>Route</th><th>Does</th></tr>
+<tr><td><code>POST /api/translate</code></td><td><code>{text, lang}</code> → translation, source/target BPE tokens, cross-attention matrix (last decoder layer, mean of heads). Input is validated: 1–400 characters and lang ∈ {hi, mr}.</td></tr>
+<tr><td><code>GET /api/metrics</code></td><td>Test metrics and per-epoch history for the performance panel</td></tr>
+<tr><td><code>GET /</code></td><td><code>static/index.html</code>, the demo page</td></tr>
+</table></div>
+<p>The page has an input box, a Hindi/Marathi switch, example sentences, the BPE token chips, an interactive cross-attention heatmap (hover a cell to highlight the token pair), metric tiles, a training-curve chart with a table view, and a light/dark toggle.</p>
+<div class="tri">
+<div><span class="k">What we did</span>FastAPI JSON API plus one hand-written HTML page with no build step.</div>
+<div><span class="k">Common way</span>Gradio or Streamlit for ML demos, or React for production apps.</div>
+<div><span class="k">Why this way</span>Looks custom on a screen recording, and shows the attention heatmap the way we want. Two pip packages and no Node toolchain.</div>
+</div>
+
+<h3>Hosted showcase</h3>
+<p>Public link: <a href="https://huggingface.co/spaces/varadpadhye21/sequence-to-sequence-translator">huggingface.co/spaces/varadpadhye21/sequence-to-sequence-translator</a>. <code>deploy.py</code> imports the app and runs the model locally on every example sentence. It bakes the outputs (translation, tokens, attention) and the metrics into <code>index.html</code> as <code>window.STATIC_DATA</code>, then uploads the page to a free static Space. The same page detects that data and switches to showcase mode: a banner explains there is no live backend, custom text points to the demo-request form, and the form posts to FormSubmit, which emails the request to the owner.</p>
+<div class="tri">
+<div><span class="k">What we did</span>Static page with recorded model outputs, plus a demo-request form. One command (<code>python deploy.py</code>) re-records and republishes.</div>
+<div><span class="k">Common way</span>Host the PyTorch server itself (HF Docker/Gradio Space, Render, Cloud Run) so visitors get live inference.</div>
+<div><span class="k">Why this way</span>Hugging Face now charges for app Spaces, and free hosts with 512 MB RAM can't hold PyTorch plus a 69M-parameter model. A static page is free and always on. It shows real outputs, and it updates whenever a better checkpoint is deployed.</div>
+</div>
+
+<h2 id="tests">Tests</h2>
+<p><code>test_transformer.py</code> checks the three things that silently break translation models:</p>
+<div class="tw"><table>
+<tr><th>Check</th><th>Proves</th></tr>
+<tr><td>Changing future target tokens leaves earlier logits unchanged</td><td>The causal mask works, so there is no information leak during training</td></tr>
+<tr><td>Appending <code>[PAD]</code> to the source leaves the output unchanged</td><td>The padding mask works, so variable-length batches are handled correctly</td></tr>
+<tr><td><code>greedy_decode</code> starts with BOS and respects max length</td><td>The inference loop runs end to end</td></tr>
+</table></div>
+
+<h2 id="files">Files</h2>
+<div class="tw"><table>
+<tr><th>File</th><th>Role</th></tr>
+<tr><td><code>transformer.py</code></td><td>The model (updated from the char-level version)</td></tr>
+<tr><td><code>train.py</code></td><td>Data → tokenizer → training → test metrics</td></tr>
+<tr><td><code>app.py</code></td><td>FastAPI server</td></tr>
+<tr><td><code>static/index.html</code></td><td>Demo frontend</td></tr>
+<tr><td><code>test_transformer.py</code></td><td>Mask self-checks</td></tr>
+<tr><td><code>checkpoints/</code></td><td><code>tokenizer.json</code>, <code>best.pt</code>, <code>last.pt</code>, <code>history.json</code>, <code>metrics.json</code>, <code>train.log</code></td></tr>
+<tr><td>Older files</td><td>The concept notebooks (attention, LayerNorm, positional encoding) and the BERT work are unchanged. <code>Transformer_Trainer_Notebook.ipynb</code> was written for the old char-level API and no longer runs against the new <code>transformer.py</code>.</td></tr>
+</table></div>
+
+<h2 id="run">How to run</h2>
+<pre>pip install fastapi uvicorn          # torch, datasets, tokenizers, torchmetrics already installed
+python test_transformer.py           # mask checks
+python train.py                      # ~80 min on an RTX 3050 (add --resume to continue)
+python -m uvicorn app:app --port 8000
+# open http://localhost:8000</pre>
+</main>
+</div>

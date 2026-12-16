@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transformer Translator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f4f1; --surface: #fcfcfb; --surface-2: #efeeea; --border: #dddcd6;
+  --text: #0b0b0b; --text-2: #52514e; --muted: #85837d;
+  --accent: #2a78d6; --accent-ink: #fff;
+  --series-1: #2a78d6; --series-2: #eb6834;
+  --seq-hi: #104281; --grid: #e6e5e0;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111110; --surface: #1a1a19; --surface-2: #232321; --border: #33332f;
+    --text: #f0efec; --text-2: #c3c2b7; --muted: #8b8a82;
+    --accent: #3987e5; --accent-ink: #fff;
+    --series-1: #3987e5; --series-2: #d95926;
+    --seq-hi: #86b6ef; --grid: #2a2a27;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111110; --surface: #1a1a19; --surface-2: #232321; --border: #33332f;
+  --text: #f0efec; --text-2: #c3c2b7; --muted: #8b8a82;
+  --accent: #3987e5; --accent-ink: #fff;
+  --series-1: #3987e5; --series-2: #d95926;
+  --seq-hi: #86b6ef; --grid: #2a2a27;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 Inter, system-ui, sans-serif; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 24px; }
+h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.02em; }
+.sub { color: var(--text-2); margin: 0; }
+.pill { display: inline-block; font-size: 12px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 99px; color: var(--text-2); margin-right: 6px; margin-top: 8px; }
+.theme-btn { background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } header { flex-direction: column; } }
+label.h { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); display: block; margin-bottom: 8px; }
+textarea { width: 100%; min-height: 150px; resize: vertical; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 10px; padding: 12px; font: inherit; font-size: 18px; }
+textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.out { min-height: 150px; border: 1px solid var(--border); background: var(--surface-2); border-radius: 10px; padding: 12px; font-family: 'Noto Sans Devanagari', Inter, sans-serif; font-size: 22px; line-height: 1.6; white-space: pre-wrap; position: relative; }
+.out.empty { color: var(--muted); font-size: 16px; font-family: Inter, sans-serif; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.seg button { border: 0; background: transparent; color: var(--text-2); padding: 8px 14px; cursor: pointer; font: inherit; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.go { background: var(--accent); color: var(--accent-ink); border: 0; padding: 9px 18px; border-radius: 10px; font: inherit; font-weight: 600; cursor: pointer; }
+.go:disabled { opacity: .6; cursor: wait; }
+.ghost { background: transparent; border: 1px solid var(--border); color: var(--text-2); padding: 6px 10px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 13px; }
+.hint { color: var(--muted); font-size: 13px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.chip { font-size: 13px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--border); background: transparent; color: var(--text-2); cursor: pointer; font-family: inherit; }
+.chip:hover { border-color: var(--accent); color: var(--text); }
+h2 { font-size: 18px; margin: 36px 0 4px; letter-spacing: -0.01em; }
+.sec-sub { color: var(--text-2); margin: 0 0 14px; font-size: 14px; }
+.toks { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 14px; }
+.tok { font-family: 'JetBrains Mono', 'Noto Sans Devanagari', monospace; font-size: 13px; padding: 2px 7px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); }
+.tok.tag { border-color: var(--accent); color: var(--accent); }
+.tok.hl { background: color-mix(in oklab, var(--accent) 25%, var(--surface-2)); }
+.hm-wrap { overflow-x: auto; }
+table.hm { border-collapse: separate; border-spacing: 2px; }
+table.hm th { font: 500 12px 'JetBrains Mono', 'Noto Sans Devanagari', monospace; color: var(--text-2); white-space: nowrap; padding: 2px 4px; }
+table.hm thead th { writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; height: 90px; vertical-align: bottom; }
+table.hm tbody th { text-align: right; }
+table.hm td { width: 36px; height: 30px; border-radius: 4px; cursor: crosshair; }
+.legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-2); margin-top: 10px; }
+.legend .bar { width: 140px; height: 10px; border-radius: 4px; background: linear-gradient(90deg, var(--surface-2), var(--seq-hi)); border: 1px solid var(--border); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.tile .k { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.tile .v { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.tile .d { font-size: 12px; color: var(--text-2); }
+.chart { position: relative; }
+.chart svg { width: 100%; height: auto; display: block; }
+.chart text { fill: var(--text-2); font: 12px Inter, sans-serif; }
+.lg { display: flex; gap: 16px; font-size: 13px; color: var(--text-2); margin-bottom: 6px; }
+.lg i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 6px; }
+.tip { position: fixed; pointer-events: none; background: var(--text); color: var(--bg); font-size: 12px; padding: 6px 9px; border-radius: 6px; opacity: 0; transition: opacity .08s; z-index: 10; font-family: Inter, 'Noto Sans Devanagari', sans-serif; white-space: nowrap; }
+.err { color: #e34948; }
+details { margin-top: 10px; } summary { cursor: pointer; color: var(--text-2); font-size: 13px; }
+table.data { border-collapse: collapse; font-size: 13px; margin-top: 8px; } table.data td, table.data th { border-bottom: 1px solid var(--border); padding: 4px 10px; text-align: right; }
+.banner { background: color-mix(in oklab, var(--accent) 12%, var(--surface)); border: 1px solid color-mix(in oklab, var(--accent) 40%, var(--border)); border-radius: 12px; padding: 14px 16px; margin-bottom: 20px; font-size: 14px; }
+.banner b { color: var(--text); }
+.banner a { color: var(--accent); }
+form.req { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+form.req .full { grid-column: 1 / -1; }
+@media (max-width: 760px) { form.req { grid-template-columns: 1fr; } }
+form.req input, form.req textarea { width: 100%; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 10px; padding: 10px 12px; font: inherit; font-size: 15px; }
+form.req textarea { min-height: 90px; }
+.ok { color: #1baf7a; }
+.arch { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.arch .tile .v { font-size: 15px; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Sequence-to-Sequence Transformer for Multilingual Translation</h1>
+      <p class="sub">A custom encoder–decoder Transformer built from scratch in PyTorch. One shared model translates English → Hindi and English → Marathi.</p>
+      <span class="pill">Custom multi-head attention</span><span class="pill">Sinusoidal positional encoding</span><span class="pill">Shared BPE vocab</span><span class="pill">Hugging Face OPUS-100</span>
+    </div>
+    <button class="theme-btn" id="theme" aria-label="Toggle colour theme">◐ Theme</button>
+  </header>
+
+  <div class="banner" id="static-banner" hidden>
+    <b>You're viewing the hosted showcase.</b> The model runs on a GPU, and free hosting can't run PyTorch servers, so this copy has no live backend. The <b>example sentences below give the model's real outputs</b>, recorded together with their attention maps<span id="ep-note"></span>. To translate your own sentences live, <a href="#request">request a demo</a>.
+  </div>
+
+  <section class="card">
+    <div class="grid2">
+      <div>
+        <label class="h" for="src">English</label>
+        <textarea id="src" maxlength="400" placeholder="Type an English sentence…">How are you?</textarea>
+      </div>
+      <div>
+        <label class="h" id="outlbl">Hindi</label>
+        <div class="out empty" id="out" aria-live="polite" aria-labelledby="outlbl">Translation appears here</div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="seg" role="group" aria-label="Target language">
+        <button data-lang="hi" aria-pressed="true">हिन्दी Hindi</button>
+        <button data-lang="mr" aria-pressed="false">मराठी Marathi</button>
+      </div>
+      <button class="go" id="go">Translate</button>
+      <button class="ghost" id="copy">Copy</button>
+      <span class="hint" id="status">Ctrl + Enter to translate</span>
+    </div>
+    <div class="chips" id="examples"></div>
+  </section>
+
+  <h2>Under the hood</h2>
+  <p class="sec-sub">BPE subword tokens and the cross-attention map from the last decoder layer, averaged over heads. Each row is a generated token. The shading shows which English tokens the model looked at to produce it.</p>
+  <section class="card" id="hood"><p class="hint">Translate something to see the tokens and attention.</p></section>
+
+  <h2>Model performance</h2>
+  <p class="sec-sub">Measured on the held-out OPUS-100 test split. Token accuracy is next-token prediction accuracy under teacher forcing. BLEU and the translations above use beam search (width 4).</p>
+  <p class="sec-sub">For scale: BLEU around 10 means the gist comes through, 20–30 is good, and 30+ is the range of large production systems trained on far more data. This 69M-parameter model was trained from scratch on a single 6 GB laptop GPU, and its test references are themselves noisy subtitle and software strings, so the absolute numbers are modest. The chart shows two runs: epochs 1–9 on raw OPUS-100, then epochs 10–19 on cleaned data with stronger dropout.</p>
+  <div class="tiles" id="tiles"><p class="hint">Metrics appear after training finishes.</p></div>
+  <section class="card" style="margin-top:12px">
+    <div class="lg"><span><i style="background:var(--series-1)"></i>Train token accuracy</span><span><i style="background:var(--series-2)"></i>Validation token accuracy</span></div>
+    <div class="chart" id="curve"></div>
+    <details><summary>Show as table</summary><div id="curve-table"></div></details>
+  </section>
+
+  <h2>Architecture</h2>
+  <div class="arch" id="arch"></div>
+
+  <div id="request-wrap" hidden>
+    <h2 id="request">Request a live demo</h2>
+    <p class="sec-sub">Leave your details and I'll set up a live session where you can translate any sentence.</p>
+    <section class="card">
+      <form class="req" id="req-form">
+        <div><label class="h" for="rq-name">Name</label><input id="rq-name" name="name" required maxlength="100" autocomplete="name"></div>
+        <div><label class="h" for="rq-email">Email</label><input id="rq-email" name="email" type="email" required maxlength="200" autocomplete="email"></div>
+        <div class="full"><label class="h" for="rq-msg">Message</label><textarea id="rq-msg" name="message" maxlength="2000" placeholder="Company / role, and a time that suits you"></textarea></div>
+        <div class="full row" style="margin-top:0"><button class="go" id="rq-send" type="submit">Request demo</button><span class="hint" id="rq-status"></span></div>
+      </form>
+    </section>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const tip = $('#tip');
+const showTip = (e, html) => { tip.innerHTML = html; tip.style.opacity = 1; tip.style.left = (e.clientX + 12) + 'px'; tip.style.top = (e.clientY + 12) + 'px'; };
+const hideTip = () => tip.style.opacity = 0;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// theme toggle (remembered per viewer)
+const setTheme = t => { document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t); } catch {} };
+try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+$('#theme').onclick = () => setTheme((document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark' ? 'light' : 'dark');
+
+let lang = 'hi';
+const NAMES = { hi: 'Hindi', mr: 'Marathi' };
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+  lang = b.dataset.lang;
+  document.querySelectorAll('.seg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  $('#outlbl').textContent = NAMES[lang];
+  if ($('#src').value.trim()) translate();
+});
+
+['How are you?', 'Thank you very much.', 'What is your name?', 'I love reading books.', 'Where is the railway station?', 'The weather is very nice today.', 'Good morning.', 'I am a student.', 'Please help me.', 'This is my house.']
+  .forEach(t => { const c = document.createElement('button'); c.className = 'chip'; c.textContent = t; c.onclick = () => { $('#src').value = t; translate(); }; $('#examples').append(c); });
+
+// hosted static build injects window.STATIC_DATA (recorded outputs + contact endpoint); local server leaves it undefined
+const STATIC = window.STATIC_DATA;
+if (STATIC) {
+  $('#static-banner').hidden = false; $('#request-wrap').hidden = false;
+  const ep = STATIC.metrics.history?.length;
+  if (ep) $('#ep-note').textContent = ` from the current checkpoint (${ep} training epoch${ep > 1 ? 's' : ''} of training on a laptop GPU)`;
+  $('#req-form').onsubmit = async e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    $('#rq-send').disabled = true; $('#rq-status').textContent = 'Sending…';
+    try {
+      const r = await fetch(STATIC.contact, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ name: f.get('name'), email: f.get('email'), message: f.get('message'), _subject: 'Demo request: Sequence-to-Sequence Transformer for Multilingual Translation', _template: 'table' }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || String(d.success) === 'false') throw new Error(d.message || 'could not send');
+      $('#rq-status').innerHTML = '<span class="ok">Request sent. I\'ll get back to you by email.</span>'; e.target.reset();
+    } catch (err) {
+      $('#rq-status').innerHTML = `<span class="err">Couldn't send (${esc(err.message)}). Please try again in a minute.</span>`;
+    } finally { $('#rq-send').disabled = false; }
+  };
+}
+
+async function translate() {
+  const text = $('#src').value.trim();
+  if (!text) return;
+  if (STATIC) {
+    const d = STATIC.translations[`${lang}|${text}`];
+    if (!d) {
+      $('#out').classList.add('empty');
+      $('#out').innerHTML = 'Live translation of your own text needs the GPU backend. Click an example sentence below, or <a href="#request">request a live demo</a>.';
+      $('#status').textContent = 'Showcase mode';
+      return;
+    }
+    $('#out').classList.remove('empty'); $('#out').textContent = d.translation;
+    $('#status').textContent = `Recorded output · ${d.tgt_tokens.length} tokens generated`;
+    renderHood(d);
+    return;
+  }
+  $('#go').disabled = true; $('#status').textContent = 'Translating…';
+  const t0 = performance.now();
+  try {
+    const r = await fetch('/api/translate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, lang }) });
+    if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+    const d = await r.json();
+    $('#out').classList.remove('empty'); $('#out').textContent = d.translation || '(empty)';
+    $('#status').textContent = `${Math.round(performance.now() - t0)} ms · ${d.tgt_tokens.length} tokens generated`;
+    renderHood(d);
+  } catch (e) {
+    $('#status').innerHTML = `<span class="err">Error: ${esc(e.message)}</span>`;
+  } finally { $('#go').disabled = false; }
+}
+$('#go').onclick = translate;
+translate();  // open with the sample sentence already translated
+$('#src').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) translate(); });
+$('#copy').onclick = () => navigator.clipboard?.writeText($('#out').textContent);
+
+function renderHood(d) {
+  const max = Math.max(...d.attention.flat());
+  const cell = v => `color-mix(in oklab, var(--seq-hi) ${Math.round(v / max * 100)}%, var(--surface-2))`;
+  let h = `<label class="h">Source tokens (encoder input)</label><div class="toks">${d.src_tokens.map((t, i) => `<span class="tok ${i ? '' : 'tag'}" data-s="${i}">${esc(t)}</span>`).join('')}</div>`;
+  h += `<label class="h">Generated tokens (decoder output)</label><div class="toks">${d.tgt_tokens.map((t, i) => `<span class="tok" data-t="${i}">${esc(t)}</span>`).join('')}</div>`;
+  h += `<label class="h">Cross-attention</label><div class="hm-wrap"><table class="hm"><thead><tr><th></th>${d.src_tokens.map(t => `<th>${esc(t)}</th>`).join('')}</tr></thead><tbody>`;
+  d.attention.forEach((row, i) => {
+    h += `<tr><th>${esc(d.tgt_tokens[i])}</th>${row.map((v, j) => `<td style="background:${cell(v)}" data-i="${i}" data-j="${j}" data-v="${v}"></td>`).join('')}</tr>`;
+  });
+  h += `</tbody></table></div><div class="legend"><span>0</span><span class="bar"></span><span>${max.toFixed(2)} attention weight</span></div>`;
+  $('#hood').innerHTML = h;
+  $('#hood').querySelectorAll('td').forEach(td => {
+    td.onmousemove = e => {
+      const { i, j, v } = td.dataset;
+      showTip(e, `<b>${esc(d.tgt_tokens[i])}</b> ← ${esc(d.src_tokens[j])}<br>weight ${(+v).toFixed(3)}`);
+      document.querySelectorAll('.tok.hl').forEach(x => x.classList.remove('hl'));
+      $(`[data-t="${i}"]`)?.classList.add('hl'); $(`[data-s="${j}"]`)?.classList.add('hl');
+    };
+    td.onmouseleave = () => { hideTip(); document.querySelectorAll('.tok.hl').forEach(x => x.classList.remove('hl')); };
+  });
+}
+
+function renderCurve(hist) {
+  if (!hist?.length) { $('#curve').innerHTML = '<p class="hint">No training history yet.</p>'; return; }
+  const W = 960, H = 300, L = 44, R = 130, T = 12, B = 32;
+  const xs = i => L + (hist.length === 1 ? (W - L - R) / 2 : i * (W - L - R) / (hist.length - 1));
+  const vals = hist.flatMap(h => [h.train_acc, h.val_acc]);
+  const lo = Math.floor(Math.min(...vals) * 10) / 10, hi = Math.min(1, Math.ceil(Math.max(...vals) * 10) / 10);
+  const ys = v => T + (1 - (v - lo) / (hi - lo || 1)) * (H - T - B);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Train and validation token accuracy by epoch">`;
+  for (let k = 0; k <= 4; k++) { const v = lo + (hi - lo) * k / 4; s += `<line x1="${L}" x2="${W - R}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--grid)"/><text x="${L - 8}" y="${ys(v) + 4}" text-anchor="end">${Math.round(v * 100)}%</text>`; }
+  hist.forEach((h, i) => { if (hist.length < 15 || i % 2 === 0) s += `<text x="${xs(i)}" y="${H - 10}" text-anchor="middle">${h.epoch + 1}</text>`; });
+  for (const [key, col, name] of [['train_acc', 'var(--series-1)', 'Train'], ['val_acc', 'var(--series-2)', 'Validation']]) {
+    s += `<polyline fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" points="${hist.map((h, i) => `${xs(i)},${ys(h[key])}`).join(' ')}"/>`;
+    const last = hist[hist.length - 1];
+    s += `<circle cx="${xs(hist.length - 1)}" cy="${ys(last[key])}" r="4" fill="${col}" stroke="var(--surface)" stroke-width="2"/>`;
+    s += `<text x="${xs(hist.length - 1) + 10}" y="${ys(last[key]) + 4}">${name} ${(last[key] * 100).toFixed(1)}%</text>`;
+  }
+  s += `<line id="xh" y1="${T}" y2="${H - B}" stroke="var(--muted)" stroke-dasharray="3 3" opacity="0"/><rect id="hit" x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" fill="transparent"/></svg>`;
+  $('#curve').innerHTML = s;
+  const svg = $('#curve svg'), xh = svg.querySelector('#xh');
+  svg.querySelector('#hit').onmousemove = e => {
+    const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY;
+    const x = p.matrixTransform(svg.getScreenCTM().inverse()).x;
+    const i = Math.max(0, Math.min(hist.length - 1, Math.round((x - L) / ((W - L - R) / Math.max(1, hist.length - 1)))));
+    xh.setAttribute('x1', xs(i)); xh.setAttribute('x2', xs(i)); xh.setAttribute('opacity', 1);
+    const h = hist[i];
+    showTip(e, `<b>Epoch ${h.epoch + 1}</b><br>Train ${(h.train_acc * 100).toFixed(1)}%<br>Validation ${(h.val_acc * 100).toFixed(1)}%<br>Val loss ${h.val_loss.toFixed(3)}`);
+  };
+  svg.querySelector('#hit').onmouseleave = () => { xh.setAttribute('opacity', 0); hideTip(); };
+  $('#curve-table').innerHTML = `<table class="data"><tr><th>Epoch</th><th>Train acc</th><th>Val acc</th><th>Train loss</th><th>Val loss</th><th>Minutes</th></tr>${hist.map(h => `<tr><td>${h.epoch + 1}</td><td>${(h.train_acc * 100).toFixed(2)}%</td><td>${(h.val_acc * 100).toFixed(2)}%</td><td>${h.train_loss.toFixed(3)}</td><td>${h.val_loss.toFixed(3)}</td><td>${h.minutes.toFixed(1)}</td></tr>`).join('')}</table>`;
+}
+
+(STATIC ? Promise.resolve(STATIC.metrics) : fetch('/api/metrics').then(r => r.json())).then(({ metrics: m, history }) => {
+  renderCurve(history);
+  if (!m) return;
+  const tile = (k, v, d) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  $('#tiles').innerHTML =
+    tile('Overall token accuracy', m.overall_token_accuracy + '%', 'Hindi + Marathi test sets') +
+    ['hi', 'mr'].map(l => tile(`${NAMES[l]} token acc.`, m[l].token_accuracy + '%', `BLEU ${m[l].bleu} · perplexity ${m[l].perplexity}`)).join('');
+  const c = m.model;
+  $('#arch').innerHTML = [
+    ['Parameters', c.parameters_M + 'M'], ['Encoder / decoder layers', `${c.num_layers} + ${c.num_layers}`],
+    ['d_model / FFN', `${c.d_model} / ${c.ffn_hidden}`], ['Attention heads', c.num_heads],
+    ['BPE vocabulary', c.vocab_size.toLocaleString()], ['Max sequence length', c.max_sequence_length],
+  ].map(([k, v]) => tile(k, v, '')).join('');
+}).catch(() => {});
+</script>
+</body>
+</html>
