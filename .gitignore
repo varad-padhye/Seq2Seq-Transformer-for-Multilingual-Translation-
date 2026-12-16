@@ -1,0 +1,8 @@
+__pycache__/
+*.pt
+*.zip
+*.log
+*.err
+build_space/
+english.txt
+kannada.txt
